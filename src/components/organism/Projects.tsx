@@ -420,7 +420,14 @@ export default function Projects() {
           shadows
           dpr={[1, 2]}
           gl={async (props) => {
-            const renderer = new WebGPURenderer({ ...props, antialias: true });
+            const { powerPreference, canvas, ...rendererProps } = props;
+            const renderer = new WebGPURenderer({
+              ...rendererProps,
+              // Fiber and Three.js ship distinct OffscreenCanvas type declarations.
+              canvas: canvas as HTMLCanvasElement | OffscreenCanvas,
+              ...(powerPreference === 'default' || powerPreference === undefined ? {} : { powerPreference }),
+              antialias: true,
+            });
             await renderer.init();
             return renderer;
           }}
