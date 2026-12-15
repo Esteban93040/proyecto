@@ -1,6 +1,12 @@
 import { useState, useRef, useMemo, Suspense } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardActions from '@mui/material/CardActions';
+import CardContent from '@mui/material/CardContent';
+import Chip from '@mui/material/Chip';
+import Grid from '@mui/material/Grid';
+import Typography from '@mui/material/Typography';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -508,6 +514,74 @@ export default function Projects() {
         >
           🏙️ {instructions}
         </Box>
+      </Box>
+
+      <Box sx={{ width: '100%', maxWidth: 1100, mt: { xs: 4, md: 5 } }}>
+        <Typography
+          component="h2"
+          variant="h4"
+          sx={{ color: '#fff', textAlign: 'center', mb: 3 }}
+        >
+          {lang === 'es' ? 'Explora los proyectos' : 'Explore the projects'}
+        </Typography>
+        <Grid container spacing={2.5}>
+          {projects.map((project) => (
+            <Grid key={project.id} size={{ xs: 12, sm: 6 }}>
+              <Card
+                component="article"
+                sx={{
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  bgcolor: '#101014',
+                  color: '#fff',
+                  border: `1px solid ${project.color}66`,
+                  borderRadius: 3,
+                  transition: 'transform 180ms ease, box-shadow 180ms ease',
+                  '&:hover': {
+                    transform: 'translateY(-4px)',
+                    boxShadow: `0 12px 28px ${project.color}24`,
+                  },
+                }}
+              >
+                <CardContent sx={{ flexGrow: 1, p: { xs: 2.5, sm: 3 } }}>
+                  <Typography component="h3" variant="h5" sx={{ color: project.color, mb: 1 }}>
+                    {project.title}
+                  </Typography>
+                  <Typography sx={{ color: '#e2e8f0', lineHeight: 1.7, mb: 2.5 }}>
+                    {project.description}
+                  </Typography>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8 }}>
+                    {project.tech.map((technology) => (
+                      <Chip
+                        key={technology}
+                        label={technology}
+                        size="small"
+                        sx={{
+                          color: '#f8fafc',
+                          bgcolor: `${project.color}20`,
+                          border: `1px solid ${project.color}66`,
+                        }}
+                      />
+                    ))}
+                  </Box>
+                </CardContent>
+                {project.link && (
+                  <CardActions sx={{ px: 3, pb: 2.5, pt: 0 }}>
+                    <Button
+                      href={project.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      sx={{ color: project.color, px: 0 }}
+                    >
+                      {lang === 'es' ? 'Ver proyecto' : 'View project'}
+                    </Button>
+                  </CardActions>
+                )}
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
       </Box>
 
       {/* Pill indicador de controles */}
