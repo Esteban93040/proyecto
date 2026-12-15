@@ -2,7 +2,7 @@ import { useState, useRef, useMemo, Suspense } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, OrbitControls, PointerLockControls } from '@react-three/drei';
+import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, WebGPURenderer } from 'three/webgpu';
 import { length, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
@@ -118,11 +118,42 @@ function keepCameraOutsideBuildings(camera: THREE.Camera, target: THREE.Vector3)
 
 function FirstPersonCameraController({ targetRef }: { targetRef: { current: THREE.Vector3 } }) {
   const { camera } = useThree();
+  const controlsRef = useRef<any>(null);
+  const direction = useRef(new THREE.Vector3(0, 0, -1));
+  const initialized = useRef(false);
+
   useFrame(() => {
+    if (!controlsRef.current) return;
     const position = targetRef.current;
-    camera.position.set(position.x, position.y + 2.15, position.z);
+    const eye = new THREE.Vector3(position.x, position.y + 1.5, position.z);
+
+    if (!initialized.current) {
+      camera.position.copy(eye);
+      direction.current.set(0, 0, -1);
+      controlsRef.current.target.copy(eye).add(direction.current);
+      controlsRef.current.update();
+      initialized.current = true;
+      return;
+    }
+
+    // OrbitControls handles mouse drag. Recenter its camera at the player's eyes
+    // after each update while retaining the direction selected by the user.
+    camera.getWorldDirection(direction.current);
+    camera.position.copy(eye);
+    controlsRef.current.target.copy(eye).addScaledVector(direction.current, 1);
   });
-  return <PointerLockControls selector="#proyectos canvas" />;
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      enablePan={false}
+      enableZoom={false}
+      minDistance={1}
+      maxDistance={1}
+      minPolarAngle={0.12}
+      maxPolarAngle={Math.PI - 0.12}
+      rotateSpeed={0.7}
+    />
+  );
 }
 
 const shadowVertexShader = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
