@@ -1,12 +1,14 @@
 import { useState, useRef, useMemo, Suspense } from 'react';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
+import { Html, OrbitControls, PointerLockControls } from '@react-three/drei';
 import * as THREE from 'three';
+import { WebGPURenderer } from 'three/webgpu';
 import SectionTitle from '../atoms/SectionTitle';
 import ProjectDialog from '../molecules/ProjectDialog';
 import Character from '../models/Character';
-import { CityScene } from '../models/SpiderCity';
+import { CityScene, CITY_COLLIDERS } from '../models/SpiderCity';
 import { projects } from '../../data/projects';
 import { useLang } from '../../context/LangContext';
 import type { Project } from '../../types/project';
@@ -33,11 +35,17 @@ const PROJECT_POSITIONS: [number, number, number][] = [
   [-7, 0.9, 8],   // Proyecto 3 (Calle Oeste - Sur)
   [-7, 0.9, -8],  // Proyecto 4 (Calle Oeste - Norte)
 ];
+const BUILDING_BOUNDS = CITY_COLLIDERS
+  .filter((collider) => collider.type === 'building')
+  .map((collider) => new THREE.Box3(
+    new THREE.Vector3(collider.minX, 0, collider.minZ),
+    new THREE.Vector3(collider.maxX, collider.height, collider.maxZ),
+  ));
 
 /* ------------------------------------------------------------------ */
 /*  Cámara cercana y controlable con el Mouse (OrbitControls)          */
 /* ------------------------------------------------------------------ */
-function PlayerCameraController({ targetRef }: { targetRef: React.MutableRefObject<THREE.Vector3> }) {
+function PlayerCameraController({ targetRef }: { targetRef: { current: THREE.Vector3 } }) {
   const controlsRef = useRef<any>(null);
   const { camera } = useThree();
   const prevPos = useRef<THREE.Vector3 | null>(null);
@@ -52,6 +60,7 @@ function PlayerCameraController({ targetRef }: { targetRef: React.MutableRefObje
       controlsRef.current.target.set(current.x, targetY, current.z);
       camera.position.set(current.x, current.y + 2.5, current.z + 5.0);
       controlsRef.current.update();
+      keepCameraOutsideBuildings(camera, controlsRef.current.target);
       prevPos.current = new THREE.Vector3().copy(current);
       return;
     }
@@ -73,6 +82,7 @@ function PlayerCameraController({ targetRef }: { targetRef: React.MutableRefObje
 
       prevPos.current.copy(current);
     }
+    if (controlsRef.current) keepCameraOutsideBuildings(camera, controlsRef.current.target);
   });
 
   return (
@@ -88,6 +98,30 @@ function PlayerCameraController({ targetRef }: { targetRef: React.MutableRefObje
       zoomSpeed={0.8}
     />
   );
+}
+
+function keepCameraOutsideBuildings(camera: THREE.Camera, target: THREE.Vector3) {
+  const offset = camera.position.clone().sub(target);
+  const distance = offset.length();
+  if (distance < 0.01) return;
+  const ray = new THREE.Ray(target, offset.normalize());
+  let nearest = distance;
+  for (const box of BUILDING_BOUNDS) {
+    const hit = ray.intersectBox(box, new THREE.Vector3());
+    if (hit) nearest = Math.min(nearest, target.distanceTo(hit));
+  }
+  if (nearest < distance) {
+    camera.position.copy(target).addScaledVector(ray.direction, Math.max(0.7, nearest - 0.35));
+  }
+}
+
+function FirstPersonCameraController({ targetRef }: { targetRef: { current: THREE.Vector3 } }) {
+  const { camera } = useThree();
+  useFrame(() => {
+    const position = targetRef.current;
+    camera.position.set(position.x, position.y + 2.15, position.z);
+  });
+  return <PointerLockControls selector="#projects-canvas" />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -240,9 +274,11 @@ function CollisionSystem({
 function ProjectsScene({
   onSelect,
   dialogOpen,
+  cameraMode,
 }: {
   onSelect: (p: Project) => void;
   dialogOpen: boolean;
+  cameraMode: 'first' | 'third';
 }) {
   // Posición inicial de Esteban en la calle despejada entre los proyectos
   const initialPos: [number, number, number] = [6, 0, 0];
@@ -283,7 +319,9 @@ function ProjectsScene({
       </Suspense>
 
       {/* Cámara en tercera persona cercana y orientable libremente con el Mouse */}
-      <PlayerCameraController targetRef={characterPosRef} />
+      {cameraMode === 'first'
+        ? <FirstPersonCameraController targetRef={characterPosRef} />
+        : <PlayerCameraController targetRef={characterPosRef} />}
 
       {/* Sistema de detección de colisión con los cubos de proyectos */}
       <CollisionSystem
@@ -302,6 +340,7 @@ function ProjectsScene({
 export default function Projects() {
   const { lang } = useLang();
   const [selected, setSelected] = useState<Project | null>(null);
+  const [cameraMode, setCameraMode] = useState<'third' | 'first'>('third');
   const { title, subtitle, controls, instructions } = labels[lang];
 
   return (
@@ -339,10 +378,34 @@ export default function Projects() {
         <Canvas
           shadows
           dpr={[1, 2]}
+          onCreated={({ gl }) => { gl.domElement.id = 'projects-canvas'; }}
+          // WebGPURenderer uses WebGPU when available and falls back to WebGL2.
+          gl={async (props) => {
+            const renderer = new WebGPURenderer({ ...props, antialias: true });
+            await renderer.init();
+            return renderer;
+          }}
           camera={{ position: [7, 2.5, 4.8], fov: 46 }}
         >
-          <ProjectsScene onSelect={setSelected} dialogOpen={!!selected} />
+          <ProjectsScene onSelect={setSelected} dialogOpen={!!selected} cameraMode={cameraMode} />
         </Canvas>
+
+        <Button
+          size="small"
+          variant="contained"
+          onClick={() => setCameraMode((mode) => mode === 'third' ? 'first' : 'third')}
+          sx={{
+            position: 'absolute', top: 14, right: 14, zIndex: 3,
+            bgcolor: 'rgba(22, 16, 46, 0.92)', color: '#ffd23f',
+            border: '1px solid rgba(255, 210, 63, 0.55)',
+            fontFamily: '"Bangers", system-ui, sans-serif', letterSpacing: 0.6,
+            '&:hover': { bgcolor: 'rgba(45, 32, 85, 0.96)' },
+          }}
+        >
+          {lang === 'es'
+            ? (cameraMode === 'third' ? 'Cámara: tercera persona' : 'Cámara: primera persona')
+            : (cameraMode === 'third' ? 'Camera: third person' : 'Camera: first person')}
+        </Button>
 
         {/* Banner flotante de instrucción dentro del Canvas */}
         <Box

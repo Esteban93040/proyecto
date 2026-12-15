@@ -2,6 +2,9 @@ import { useMemo, type ReactNode } from "react";
 import * as THREE from "three";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { mix, sin, time, uv, vec3 } from "three/tsl";
+import { useFrame, useThree } from "@react-three/fiber";
 
 /* ------------------------------------------------------------------ */
 /*  Tipos                                                              */
@@ -381,6 +384,41 @@ export function generateCityData() {
 export const CITY_DATA = generateCityData();
 export const CITY_COLLIDERS = CITY_DATA.colliders;
 
+// GLSL fallback for browsers without WebGPU. A moving pulse makes the road
+// markings visible while keeping the existing toon city style.
+const roadVertexShader = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+const roadFragmentShader = `
+  varying vec2 vUv; uniform float uTime;
+  void main(){
+    vec2 grid=abs(fract(vUv*40.0)-0.5);
+    float lines=1.0-smoothstep(0.46,0.5,min(grid.x,grid.y));
+    float pulse=0.5+0.5*sin(uTime*1.5+vUv.x*18.0+vUv.y*12.0);
+    vec3 base=vec3(0.12,0.10,0.24);
+    vec3 neon=mix(vec3(0.08,0.75,0.95),vec3(1.0,0.22,0.58),pulse);
+    gl_FragColor=vec4(mix(base,neon,lines*0.22),1.0);
+  }`;
+
+function Asphalt() {
+  const { gl } = useThree();
+  const shader = useMemo(() => new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: roadVertexShader,
+    fragmentShader: roadFragmentShader,
+  }), []);
+  const tsl = useMemo(() => {
+    const material = new MeshBasicNodeMaterial();
+    const pulse = sin(time.mul(1.5).add(uv().x.mul(18)).add(uv().y.mul(12))).mul(0.5).add(0.5);
+    material.colorNode = vec3(0.12, 0.10, 0.24).mul(1).add(vec3(0.08, 0.45, 0.58).mul(pulse.mul(0.12)));
+    return material;
+  }, []);
+  useFrame(({ clock }) => { shader.uniforms.uTime.value = clock.elapsedTime; });
+  const isWebGPU = 'isWebGPURenderer' in gl && Boolean((gl as THREE.WebGLRenderer & { isWebGPURenderer?: boolean }).isWebGPURenderer);
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+    <planeGeometry args={[N * PITCH + 10, N * PITCH + 10]} />
+    {isWebGPU ? <primitive object={tsl} attach="material" /> : <primitive object={shader} attach="material" />}
+  </mesh>;
+}
+
 // Calcula la altura del suelo en cualquier coordenada (X, Z)
 export function getGroundHeight(x: number, z: number, currentY: number = 0): number {
   // 1. Revisar si está sobre el techo de un vehículo
@@ -413,15 +451,10 @@ export function getGroundHeight(x: number, z: number, currentY: number = 0): num
 function City() {
   const { buildings, cars, buses } = CITY_DATA;
 
-  const size = N * PITCH + 10;
-
   return (
     <group>
       {/* asfalto */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[size, size]} />
-        <meshToonMaterial color="#4a4378" gradientMap={GRADIENT} />
-      </mesh>
+      <Asphalt />
 
       {/* manzanas / aceras */}
       {Array.from({ length: N * N }).map((_, n) => {
