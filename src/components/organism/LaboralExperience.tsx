@@ -15,7 +15,7 @@ const experienceData = {
         department: 'Escuela de Ingeniería Civil y Geomática',
         period: '2023 - Presente', // ← Puedes ajustar el período
         description:
-          'descripción',
+          'Apoyo en las actividades administrativas y soporte a la pagina web de la escuela',
       },
     ],
   },
@@ -29,7 +29,7 @@ const experienceData = {
         department: 'School of Civil and Geomatic Engineering',
         period: '2023 - Present', // ← Adjust period as needed
         description:
-          'description',
+          "Support with administrative activities and assistance with the School’s website."
       },
     ],
   },

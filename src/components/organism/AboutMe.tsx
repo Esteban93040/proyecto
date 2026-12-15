@@ -13,7 +13,7 @@ const content = {
     bio: [
       'Soy Esteban, desarrollador de software Junior con pasión por la tecnología y la innovación.',
       'Tengo conocimientos en procesamiento de imágenes, servicios cloud y diseño UX/UI.',
-      'Me encanta aprender nuevas herramientas y construir experiencias web interactivas que combinen creatividad y funcionalidad.',
+      'Me apasiona aprender nuevas herramientas y construir experiencias web interactivas que combinen creatividad y funcionalidad.',
     ],
   },
   en: {

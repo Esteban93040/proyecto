@@ -18,12 +18,12 @@ const educationData = {
           'Bachiller',
       },
       {
-        title: 'Tecnologo en Desarrollo de Software',
+        title: 'Tecnólogo en Desarrollo de Software',
         institution: 'Universidad del Valle',
         department: 'Valle del Cauca',
         period: '2025',
         description:
-          'Tecnologo en Desarrollo de Software',
+          'Tecnólogo en Desarrollo de Software',
       },
       {
         title: 'Ingeniero en Sistemas',
