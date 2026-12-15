@@ -11,7 +11,14 @@ import Contact from './components/organism/Contact'
 
 const theme = createTheme({
   typography: {
-    fontFamily: '"Bangers", system-ui, sans-serif',
+    fontFamily: '"Segoe UI", "Helvetica Neue", Arial, sans-serif',
+    h1: { fontFamily: '"Bangers", system-ui, sans-serif', fontWeight: 400, letterSpacing: '0.04em' },
+    h2: { fontFamily: '"Bangers", system-ui, sans-serif', fontWeight: 400, letterSpacing: '0.04em' },
+    h3: { fontFamily: '"Bangers", system-ui, sans-serif', fontWeight: 400, letterSpacing: '0.04em' },
+    h4: { fontFamily: '"Bangers", system-ui, sans-serif', fontWeight: 400, letterSpacing: '0.04em' },
+    h5: { fontFamily: '"Bangers", system-ui, sans-serif', fontWeight: 400, letterSpacing: '0.04em' },
+    h6: { fontFamily: '"Bangers", system-ui, sans-serif', fontWeight: 400, letterSpacing: '0.04em' },
+    button: { fontFamily: '"Bangers", system-ui, sans-serif', letterSpacing: '0.04em' },
   },
   palette: {
     mode: 'dark',

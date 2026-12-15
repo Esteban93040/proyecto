@@ -21,7 +21,7 @@ export default function SectionTitle({ children, subtitle }: SectionTitleProps) 
         {children}
       </Typography>
       {subtitle && (
-        <Typography sx={{ opacity: 0.5, mt: 1, fontSize: 14, textAlign: 'center', color: '#fff' }}>
+        <Typography sx={{ opacity: 0.72, mt: 1, fontSize: 14, textAlign: 'center', color: '#fff' }}>
           {subtitle}
         </Typography>
       )}
