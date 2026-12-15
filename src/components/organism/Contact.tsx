@@ -8,8 +8,8 @@ import SocialButton from '../atoms/SocialButton';
 import { useLang } from '../../context/LangContext';
 
 const labels = {
-  es: { title: 'Contacto', sub: '¿Tienes un proyecto en mente o quieres hablar? Encuéntrame en mis redes.' },
-  en: { title: 'Contact', sub: 'Have a project in mind or want to chat? Find me on my socials.' },
+  es: { title: 'Contacto', sub: '¿Tienes un proyecto en mente? No dudes en contactarme.' },
+  en: { title: 'Contact', sub: 'Do you have a project in mind? Feel free to get in touch with me.' },
 };
 
 const socials = [
