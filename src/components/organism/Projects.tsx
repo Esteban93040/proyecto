@@ -515,12 +515,36 @@ export default function Projects() {
           🏙️ {instructions}
         </Box>
       </Box>
+            {/* Pill indicador de controles */}
+      <Box
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 1,
+          mt: 2.5,
+          px: 2.5,
+          py: 0.8,
+          borderRadius: 20,
+          bgcolor: '#ffffff0d',
+          border: '1px solid #ffffff20',
+          fontSize: { xs: '0.78rem', sm: '0.88rem' },
+          color: '#ffffffaa',
+          userSelect: 'none',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+        }}
+      >
+        <Box component="span" sx={{ color: '#ef4444', fontWeight: 700 }}>
+          🎮 {lang === 'es' ? 'Controles:' : 'Controls:'}
+        </Box>
+        <span>{controls}</span>
+      </Box>
 
       <Box sx={{ width: '100%', maxWidth: 1100, mt: { xs: 4, md: 5 } }}>
         <Typography
           component="h2"
           variant="h4"
-          sx={{ color: '#fff', textAlign: 'center', mb: 3 }}
+          sx={{ color: '#ff0000', textAlign: 'center', mb: 3 }}
         >
           {lang === 'es' ? 'Explora los proyectos' : 'Explore the projects'}
         </Typography>
@@ -584,30 +608,6 @@ export default function Projects() {
         </Grid>
       </Box>
 
-      {/* Pill indicador de controles */}
-      <Box
-        sx={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 1,
-          mt: 2.5,
-          px: 2.5,
-          py: 0.8,
-          borderRadius: 20,
-          bgcolor: '#ffffff0d',
-          border: '1px solid #ffffff20',
-          fontSize: { xs: '0.78rem', sm: '0.88rem' },
-          color: '#ffffffaa',
-          userSelect: 'none',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-        }}
-      >
-        <Box component="span" sx={{ color: '#ef4444', fontWeight: 700 }}>
-          🎮 {lang === 'es' ? 'Controles:' : 'Controls:'}
-        </Box>
-        <span>{controls}</span>
-      </Box>
 
       {/* Dialog modal que se abre automáticamente por colisión */}
       <ProjectDialog project={selected} onClose={() => setSelected(null)} />
