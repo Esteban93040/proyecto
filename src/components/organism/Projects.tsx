@@ -4,11 +4,12 @@ import Button from '@mui/material/Button';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, PointerLockControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { WebGPURenderer } from 'three/webgpu';
+import { MeshBasicNodeMaterial, WebGPURenderer } from 'three/webgpu';
+import { length, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import SectionTitle from '../atoms/SectionTitle';
 import ProjectDialog from '../molecules/ProjectDialog';
 import Character from '../models/Character';
-import { CityScene, CITY_COLLIDERS } from '../models/SpiderCity';
+import { CityScene, CITY_COLLIDERS, getGroundHeight } from '../models/SpiderCity';
 import { projects } from '../../data/projects';
 import { useLang } from '../../context/LangContext';
 import type { Project } from '../../types/project';
@@ -121,7 +122,46 @@ function FirstPersonCameraController({ targetRef }: { targetRef: { current: THRE
     const position = targetRef.current;
     camera.position.set(position.x, position.y + 2.15, position.z);
   });
-  return <PointerLockControls selector="#projects-canvas" />;
+  return <PointerLockControls selector="#proyectos canvas" />;
+}
+
+const shadowVertexShader = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+const shadowFragmentShader = `
+  varying vec2 vUv;
+  void main(){
+    vec2 p=(vUv-0.5)*2.0;
+    float edge=1.0-smoothstep(0.18,1.0,length(p*vec2(0.82,1.0)));
+    gl_FragColor=vec4(0.035,0.02,0.08,edge*0.48);
+  }`;
+
+function PlayerGroundShadow({ positionRef }: { positionRef: { current: THREE.Vector3 } }) {
+  const { gl } = useThree();
+  const shader = useMemo(() => new THREE.ShaderMaterial({
+    vertexShader: shadowVertexShader,
+    fragmentShader: shadowFragmentShader,
+    transparent: true,
+    depthWrite: false,
+  }), []);
+  const tsl = useMemo(() => {
+    const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    const p = uv().sub(vec2(0.5, 0.5)).mul(vec2(2, 2));
+    const alpha = smoothstep(0.18, 1, length(p.mul(vec2(0.82, 1)))).oneMinus().mul(0.48);
+    material.colorNode = vec4(vec3(0.035, 0.02, 0.08), alpha);
+    return material;
+  }, []);
+  const isWebGPU = 'isWebGPURenderer' in gl && Boolean((gl as THREE.WebGLRenderer & { isWebGPURenderer?: boolean }).isWebGPURenderer);
+  const shadowRef = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const player = positionRef.current;
+    const floorY = getGroundHeight(player.x, player.z, player.y);
+    shadowRef.current?.position.set(player.x, floorY + 0.012, player.z);
+  });
+  return (
+    <mesh ref={shadowRef} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+      <planeGeometry args={[2.4, 1.8]} />
+      {isWebGPU ? <primitive object={tsl} attach="material" /> : <primitive object={shader} attach="material" />}
+    </mesh>
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -317,6 +357,7 @@ function ProjectsScene({
           bounds={{ minX: -36, maxX: 36, minZ: -36, maxZ: 36 }}
         />
       </Suspense>
+      <PlayerGroundShadow positionRef={characterPosRef} />
 
       {/* Cámara en tercera persona cercana y orientable libremente con el Mouse */}
       {cameraMode === 'first'
@@ -378,8 +419,6 @@ export default function Projects() {
         <Canvas
           shadows
           dpr={[1, 2]}
-          onCreated={({ gl }) => { gl.domElement.id = 'projects-canvas'; }}
-          // WebGPURenderer uses WebGPU when available and falls back to WebGL2.
           gl={async (props) => {
             const renderer = new WebGPURenderer({ ...props, antialias: true });
             await renderer.init();

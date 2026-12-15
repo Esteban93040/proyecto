@@ -34,7 +34,6 @@ export function Character({
   colliders,
 }: CharacterProps) {
   const group = useRef<THREE.Group>(null)
-  const shadowRef = useRef<THREE.Mesh>(null)
   const { scene, animations } = useGLTF('/Esteban.glb')
   const { actions } = useAnimations(animations, group)
   const keys = useKeyboard()
@@ -112,18 +111,6 @@ export function Character({
       isGrounded.current = false
     }
     group.current.position.y = nextY
-
-    // Sombra de contacto que sigue el suelo real
-    if (shadowRef.current) {
-      const heightAboveGround = Math.max(0, nextY - groundY)
-      shadowRef.current.position.y = (-heightAboveGround / scale) + 0.015
-      const shadowScale = Math.max(0.35, 1 - heightAboveGround * 0.22)
-      shadowRef.current.scale.set(shadowScale, shadowScale, 1)
-      const shadowMat = shadowRef.current.material as THREE.MeshBasicMaterial
-      if (shadowMat) {
-        shadowMat.opacity = Math.max(0.12, 0.48 - heightAboveGround * 0.14)
-      }
-    }
 
     // 3. Movimiento horizontal relativo a la orientación de la cámara
     const inputForward = Number(forward) - Number(backward)
@@ -221,11 +208,6 @@ export function Character({
     <group ref={group} position={position} scale={scale} dispose={null}>
       {/* El esqueleto del modelo ya tiene su base en los pies (Y=0) */}
       <primitive object={scene} />
-      {/* Sombra de contacto en el suelo */}
-      <mesh ref={shadowRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
-        <circleGeometry args={[0.42, 16]} />
-        <meshBasicMaterial color="#16102e" transparent opacity={0.48} depthWrite={false} />
-      </mesh>
     </group>
   )
 }
